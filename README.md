@@ -20,9 +20,18 @@ A CLI tool to spawn, list, and manage temporary cloud boxes.
 
 ## Installation
 
-### Using pip
+### From PyPI
 
-The easiest way to install GMAB is directly from PyPI:
+GMAB is a command-line tool, so the recommended way to install it is with
+[pipx](https://pipx.pypa.io/), which puts the `gmab` command on your PATH in its
+own isolated environment:
+
+```bash
+pipx install gmab
+```
+
+If you prefer pip, install it inside a virtualenv (or with `--user`) to avoid
+polluting your global Python:
 
 ```bash
 pip install gmab
