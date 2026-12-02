@@ -110,6 +110,41 @@ class TestHetznerList(unittest.TestCase):
         for inst in instances:
             assert_instance_shape(self, inst)
 
+    @patch("gmab.providers.hetzner.requests.get")
+    def test_list_uses_location_when_datacenter_is_absent(self, mock_get):
+        payload = self._api_payload()
+        for server in payload["servers"]:
+            server["location"] = {"name": "fsn1"}
+            del server["datacenter"]
+        mock_get.return_value = mock_response(payload, status=200)
+        provider = make_provider()
+
+        instances = provider.list_instances()
+
+        self.assertEqual({instance["region"] for instance in instances}, {"fsn1"})
+
+
+class TestHetznerDetailExtras(unittest.TestCase):
+    def test_detail_extras_uses_datacenter_location(self):
+        provider = make_provider()
+        raw = {
+            "server_type": {"name": "cpx22", "cores": 2, "memory": 4, "disk": 40},
+            "datacenter": {"name": "nbg1-dc3", "location": {"name": "nbg1", "city": "Nuremberg"}},
+        }
+        extras = dict(provider.detail_extras(raw))
+        self.assertEqual(extras["Datacenter"], "nbg1-dc3")
+        self.assertEqual(extras["Location"], "Nuremberg")
+
+    def test_detail_extras_falls_back_to_top_level_location(self):
+        provider = make_provider()
+        raw = {
+            "server_type": {"name": "cpx22", "cores": 2, "memory": 4, "disk": 40},
+            "location": {"name": "fsn1", "city": "Falkenstein"},
+        }
+        extras = dict(provider.detail_extras(raw))
+        self.assertIsNone(extras["Datacenter"])
+        self.assertEqual(extras["Location"], "Falkenstein")
+
 
 class TestHetznerTerminate(unittest.TestCase):
     @patch("gmab.providers.hetzner.requests.delete")

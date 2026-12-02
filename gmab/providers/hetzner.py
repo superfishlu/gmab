@@ -266,7 +266,11 @@ class HetznerProvider(ProviderBase):
                     "label": server["name"],
                     "ip": server.get("public_net", {}).get("ipv4", {}).get("ip", "No IP Assigned"),
                     "status": status,
-                    "region": server["datacenter"]["location"]["name"],
+                    "region": (
+                        server.get("location", {}).get("name")
+                        or server.get("datacenter", {}).get("location", {}).get("name")
+                        or "unknown"
+                    ),
                     "image": server["image"]["name"],
                     "creation_time": creation_time,
                     "lifetime_minutes": lifetime_minutes,
@@ -306,7 +310,7 @@ class HetznerProvider(ProviderBase):
     def detail_extras(self, raw):
         server_type = raw.get("server_type", {}) or {}
         datacenter = raw.get("datacenter", {}) or {}
-        location = datacenter.get("location", {}) or {}
+        location = raw.get("location", {}) or datacenter.get("location", {}) or {}
         return [
             ("Server type", server_type.get("name")),
             ("Cores", server_type.get("cores")),
